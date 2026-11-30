@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#1557b0">
+<title>模具保養紀錄</title>
+<style>
+  :root{
+    --bg:#f3efe6; --card:#ffffff; --ink:#1d2228; --muted:#5b6470;
+    --blue:#1557b0; --red:#c62828; --green:#2e7d32; --line:#d9d3c7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:12px 12px 40px;background:var(--bg);color:var(--ink);
+       font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;font-size:22px;line-height:1.4}
+  h1{font-size:28px;margin:4px 4px 12px;display:flex;align-items:center;gap:8px}
+  .card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+  .step{font-size:20px;font-weight:bold;color:var(--muted);margin-bottom:10px}
+  .step b{display:inline-block;background:var(--ink);color:#fff;border-radius:50%;width:32px;height:32px;
+          text-align:center;line-height:32px;margin-right:6px}
+  button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .mic{width:100%;min-height:100px;font-size:30px;font-weight:bold;border:none;border-radius:16px;
+       background:var(--blue);color:#fff;box-shadow:0 4px 0 #0d3c7a}
+  .mic:active{transform:translateY(3px);box-shadow:0 1px 0 #0d3c7a}
+  .mic.listening{background:var(--red);box-shadow:0 4px 0 #8e1b1b;animation:pulse 1s infinite}
+  @keyframes pulse{50%{opacity:.75}}
+  .heard{margin-top:10px;color:var(--muted);font-size:20px;min-height:28px}
+  .cands{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+  .cands button{font-size:30px;font-weight:bold;padding:14px 20px;border-radius:14px;
+                border:3px solid var(--blue);background:#fff;color:var(--blue)}
+  .cands button small{display:block;font-size:16px;font-weight:normal;color:var(--muted)}
+  .cands button.sel{background:var(--blue);color:#fff}
+  .cands button.sel small{color:#dbe7ff}
+  .cands .raw{border-style:dashed;border-color:#888;color:#555;font-size:20px}
+  .chosen{margin-top:12px;font-size:24px}
+  .chosen span{font-size:40px;font-weight:bold;color:var(--blue)}
+  select,textarea{width:100%;font-family:inherit;font-size:24px;border:2px solid var(--line);border-radius:12px;padding:10px;background:#fff}
+  select{margin-top:12px;height:60px}
+  textarea{margin-top:12px;min-height:130px;font-size:26px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .chips button{font-size:20px;padding:10px 14px;border-radius:24px;border:2px solid var(--line);background:#faf8f3}
+  .chipcat{width:100%;font-size:16px;font-weight:bold;color:var(--muted);margin-top:6px}
+  .row{display:flex;gap:10px;margin-top:10px}
+  .ghost{flex:1;font-size:20px;padding:12px;border-radius:12px;border:2px solid var(--line);background:#fff}
+  .summary{font-size:24px;background:#f7f9fc;border-radius:12px;padding:12px;margin-bottom:12px}
+  .summary div{margin:4px 0}
+  .summary .v{font-weight:bold}
+  .confirm{width:100%;min-height:110px;font-size:36px;font-weight:bold;border:none;border-radius:18px;
+           background:var(--green);color:#fff;box-shadow:0 5px 0 #1b5e20}
+  .confirm:disabled{background:#a7a7a7;box-shadow:0 5px 0 #7d7d7d}
+  .msg{display:none;margin:10px 0;padding:14px;border-radius:12px;font-size:22px}
+  .msg.ok{display:block;background:#e8f5e9;color:#1b5e20;border:2px solid #81c784}
+  .msg.warn{display:block;background:#fdecea;color:#8e1b1b;border:2px solid #ef9a9a}
+  .msg.info{display:block;background:#e3f2fd;color:#0d3c7a;border:2px solid #90caf9}
+  .recent div{border-bottom:1px solid var(--line);padding:8px 0;font-size:19px}
+  .recent .t{color:var(--muted);font-size:16px}
+  .hint{font-size:17px;color:var(--muted);margin-top:8px}
+  .field{display:block;font-size:20px;font-weight:bold;margin:14px 0 6px}
+  .field + input{width:100%;font-family:inherit;font-size:22px;border:2px solid var(--line);border-radius:12px;padding:12px}
+  .footer{text-align:center;margin-top:18px}
+  .footer button{font-size:16px;color:var(--muted);background:none;border:none;text-decoration:underline}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+
+<h1>🛠️ 模具保養紀錄</h1>
+<div id="msg" class="msg"></div>
+
+<!-- 第一次使用設定（設定好後就不會再出現） -->
+<div id="setup" class="card hidden">
+  <div class="step">⚙ 第一次使用設定</div>
+  <label class="field" for="cfgUrl">Apps Script 網址（/exec 結尾）</label>
+  <input id="cfgUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+  <label class="field" for="cfgToken">通行碼</label>
+  <input id="cfgToken" inputmode="numeric" autocomplete="off">
+  <div style="height:16px"></div>
+  <button id="btnSave" class="confirm" onclick="saveCfg()">儲存並連線</button>
+  <div class="hint">這台裝置設定一次就會記住。</div>
+</div>
+
+<div id="main" class="hidden">
+
+<!-- 步驟 1：模號 -->
+<div class="card">
+  <div class="step"><b>1</b>模號</div>
+  <button id="micMold" class="mic" onclick="listen('mold')">🎤 按我說「模號」</button>
+  <div id="heardMold" class="heard"></div>
+  <div id="cands" class="cands"></div>
+  <select id="moldSelect" onchange="chooseMold(this.value)">
+    <option value="">或從清單選擇模號 ▾</option>
+  </select>
+  <div class="chosen">已選模號：<span id="chosenMold">—</span></div>
+</div>
+
+<!-- 步驟 2：保養內容 -->
+<div class="card">
+  <div class="step"><b>2</b>保養內容</div>
+  <button id="micContent" class="mic" onclick="listen('content')">🎤 按我說「保養內容」</button>
+  <div id="heardContent" class="heard"></div>
+  <textarea id="content" placeholder="說完會出現在這裡，可以再修改" oninput="refresh()"></textarea>
+  <div class="chips" id="chips"></div>
+  <div class="row">
+    <button class="ghost" onclick="clearContent()">🗑 清除內容</button>
+  </div>
+  <div class="hint">可以分好幾次說，每次說的內容會接在後面。</div>
+</div>
+
+<!-- 步驟 3：確認 -->
+<div class="card">
+  <div class="step"><b>3</b>確認登錄</div>
+  <div class="summary">
+    <div>模號：<span class="v" id="sumMold">—</span></div>
+    <div>保養：<span class="v" id="sumContent">—</span></div>
+    <div>時間：<span class="v">按下確認時自動記錄</span></div>
+  </div>
+  <button id="btnConfirm" class="confirm" onclick="submitRecord()" disabled>✔ 確認登錄</button>
+</div>
+
+<!-- 最近紀錄 -->
+<div class="card">
+  <div class="step">📋 最近紀錄</div>
+  <div id="recent" class="recent"><div class="t">讀取中…</div></div>
+</div>
+
+<div class="footer"><button onclick="showSetup()">⚙ 重新設定連線</button></div>
+</div><!-- /main -->
+
+<script>
+/* 常用保養項目：從試算表「常用保養項目」工作表讀取。
+   讀不到時才用下面這組備用項目。 */
+const COMMON = ['清潔', '上油潤滑', '更換頂針', '拋光', '檢查水路', '更換彈簧', '研磨', '防鏽處理'];
+
+const $ = id => document.getElementById(id);
+let MOLDS = [];
+
+/* ---------- 連線設定（存在這台裝置的瀏覽器裡） ---------- */
+const CFG_KEY = 'moldLogCfg';
+let CFG = null;
+function readCfg(){
+  try { const c = JSON.parse(localStorage.getItem(CFG_KEY) || 'null'); return c && c.url && c.token ? c : null; }
+  catch (e) { return null; }
+}
+function writeCfg(c){
+  try { localStorage.setItem(CFG_KEY, JSON.stringify(c)); return true; } catch (e) { return false; }
+}
+// 呼叫 Apps Script（一律用 POST，通行碼不會出現在網址上）
+async function api(action, extra){
+  if (!CFG) throw new Error('尚未設定連線');
+  let res;
+  try {
+    res = await fetch(CFG.url, {
+      method: 'POST',
+      headers: {'Content-Type': 'text/plain;charset=utf-8'},
+      body: JSON.stringify(Object.assign({action: action, token: CFG.token}, extra || {})),
+    });
+  } catch (e) {
+    throw new Error('連不到伺服器，請確認網路');
+  }
+  let j;
+  try { j = await res.json(); } catch (e) { throw new Error('伺服器回應格式不對，請確認網址是否正確'); }
+  if (!j.ok) throw new Error(j.error || '未知錯誤');
+  return j.data;
+}
+function showSetup(){
+  $('main').classList.add('hidden');
+  $('setup').classList.remove('hidden');
+  if (CFG){ $('cfgUrl').value = CFG.url; $('cfgToken').value = CFG.token; }
+}
+async function saveCfg(){
+  const url = $('cfgUrl').value.trim();
+  const token = $('cfgToken').value.trim();
+  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)){
+    showMsg('網址格式不對，要是 https://script.google.com/… 開頭、/exec 結尾。', 'warn'); return;
+  }
+  if (!token){ showMsg('請輸入通行碼。', 'warn'); return; }
+  const btn = $('btnSave');
+  btn.disabled = true; btn.textContent = '⏳ 連線測試中…';
+  const old = CFG;
+  CFG = {url: url, token: token};
+  try {
+    await api('molds');
+    writeCfg(CFG);
+    btn.disabled = false; btn.textContent = '儲存並連線';
+    showMsg('✅ 連線成功！', 'ok');
+    startApp();
+  } catch (e) {
+    CFG = old;
+    btn.disabled = false; btn.textContent = '儲存並連線';
+    showMsg('❌ 連線失敗：' + e.message, 'warn');
+  }
+}
+function startApp(){
+  $('setup').classList.add('hidden');
+  $('main').classList.remove('hidden');
+  loadQuickItems();
+  loadMolds();
+  loadRecent();
+  refresh();
+}
+let chosen = '';
+
+// ==MATCH START==
+/* ---------- 模號比對：把語音辨識結果對到模具清單 ---------- */
+const CN_DIGIT = {'零':'0','〇':'0','洞':'0','一':'1','壹':'1','么':'1','幺':'1','二':'2','兩':'2','貳':'2',
+  '三':'3','參':'3','四':'4','肆':'4','五':'5','伍':'5','六':'6','陸':'6','七':'7','柒':'7','拐':'7',
+  '八':'8','捌':'8','九':'9','玖':'9','勾':'9'};
+// 英文字母常被聽成的中文（長的放前面）
+const LETTER_SOUND = [
+  ['艾克斯','X'],['埃克斯','X'],['達不留','W'],['達布留','W'],['艾斯','S'],['艾芙','F'],['欸曲','H'],
+  ['欸偶','L'],['欸姆','M'],['阿爾','R'],['欸','A'],['誒','A'],['诶','A'],['逼','B'],['西','C'],
+  ['低','D'],['滴','D'],['迪','D'],['衣','E'],['伊','E'],['雞','G'],['吉','G'],['傑','J'],['街','J'],
+  ['開','K'],['凱','K'],['恩','N'],['歐','O'],['喔','O'],['批','P'],['屁','P'],['扣','Q'],
+  ['踢','T'],['替','T'],['優','U'],['威','V'],['歪','Y'],['賊','Z']
+];
+
+function toHalf(s){
+  return String(s||'').replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0)-0xfee0))
+                      .replace(/　/g,' ');
+}
+function cnNum(s){
+  s = s.replace(/([一二三四五六七八九兩])?十([一二三四五六七八九])?/g,
+        (m,a,b) => (a ? CN_DIGIT[a] : '1') + (b ? CN_DIGIT[b] : '0'));
+  return s.replace(/[零〇洞一壹么幺二兩貳三參四肆五伍六陸七柒拐八捌九玖勾]/g, c => CN_DIGIT[c]);
+}
+// 模號用：中文數字、字母讀音都轉掉，只留英數
+function normCode(s){
+  s = toHalf(s).toUpperCase();
+  s = s.replace(/模具|模號|號碼|編號|模|號|是|的|那個|就是/g, '');
+  s = cnNum(s);
+  for (const [k,v] of LETTER_SOUND) s = s.split(k).join(v);
+  return s.replace(/[^0-9A-Z]/g, '');
+}
+// 別名用：保留中文
+function normPlain(s){
+  return toHalf(s).toUpperCase().replace(/模具|模號|號碼|編號|是|的|那個|就是/g,'')
+                  .replace(/[^0-9A-Z一-鿿]/g,'');
+}
+function lev(a,b){
+  const m=a.length,n=b.length; if(!m) return n; if(!n) return m;
+  let prev=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){
+    const cur=[i];
+    for(let j=1;j<=n;j++){
+      cur[j]=Math.min(prev[j]+1, cur[j-1]+1, prev[j-1]+(a[i-1]===b[j-1]?0:1));
+    }
+    prev=cur;
+  }
+  return prev[n];
+}
+function sim(a,b){ if(!a||!b) return 0; return 1 - lev(a,b)/Math.max(a.length,b.length); }
+
+function scoreOne(heard, mold){
+  const hc = normCode(heard), mc = normCode(mold.code);
+  let best = 0;
+  if (hc && mc){
+    if (hc === mc) best = 100;
+    else if (hc.length >= 3 && (hc.includes(mc) || mc.includes(hc)))
+      best = Math.max(best, 70 + Math.round(15 * Math.min(hc.length, mc.length) / Math.max(hc.length, mc.length)));
+    else best = Math.max(best, Math.round(sim(hc, mc) * 80));
+  }
+  const hp = normPlain(heard);
+  // 整段別名 + 用「、」等符號拆開的片段都拿來比
+  const pieces = [mold.alias || ''].concat((mold.alias || '').split(/[、,，\/;；]/));
+  pieces.map(normPlain).filter(al => al.length >= 2).forEach(al => {
+    if (hp === al) best = Math.max(best, 100);
+    else if (hp.length >= 2 && (hp.includes(al) || al.includes(hp)))
+      best = Math.max(best, 75 + Math.round(20 * Math.min(hp.length, al.length) / Math.max(hp.length, al.length)));
+    else best = Math.max(best, Math.round(sim(hp, al) * 70));
+  });
+  // 說的字大部分都出現在品名裡（例如「掛勾下料」對「掛勾 4ABC-下料用」）
+  const full = normPlain(mold.alias || '');
+  if (hp.length >= 2 && full){
+    const hit = [...hp].filter(c => full.includes(c)).length;
+    best = Math.max(best, Math.round(75 * hit / hp.length));
+  }
+  return best;
+}
+// alts：語音辨識給的多個候選句子
+function matchMolds(alts, molds, topN){
+  topN = topN || 3;
+  return molds.map(m => ({m, s: Math.max(...alts.map(a => scoreOne(a, m)))}))
+              .filter(x => x.s >= 40)
+              .sort((a,b) => b.s - a.s)
+              .slice(0, topN);
+}
+// ==MATCH END==
+
+/* ---------- 語音辨識 ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+const MIC_LABEL = { mold: '🎤 按我說「模號」', content: '🎤 按我說「保養內容」' };
+
+function listen(target){
+  if (!SR){
+    showMsg('這個瀏覽器不支援語音按鈕。請點文字框，用手機鍵盤上的 🎤 麥克風說話。', 'warn');
+    if (target === 'content') $('content').focus();
+    return;
+  }
+  if (rec){ rec.stop(); return; }          // 再按一次 = 停止
+  const btn = target === 'mold' ? $('micMold') : $('micContent');
+  const heardEl = target === 'mold' ? $('heardMold') : $('heardContent');
+  let finalText = '', alts = [];
+
+  rec = new SR();
+  rec.lang = 'zh-TW';
+  rec.interimResults = true;
+  rec.continuous = false;
+  rec.maxAlternatives = 5;
+
+  rec.onstart = () => {
+    btn.classList.add('listening');
+    btn.textContent = '🔴 聆聽中…說完會自動停';
+    heardEl.textContent = '';
+    hideMsg();
+  };
+  rec.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++){
+      const r = e.results[i];
+      if (r.isFinal){
+        finalText += r[0].transcript;
+        for (let k = 0; k < r.length; k++) alts.push(r[k].transcript);
+      } else interim += r[0].transcript;
+    }
+    heardEl.textContent = '聽到：' + (finalText + interim);
+  };
+  rec.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed'){
+      showMsg('麥克風沒有被允許。請點網址列左邊的 🔒 → 權限 → 允許麥克風；或點文字框用鍵盤上的 🎤 說話。', 'warn');
+    } else if (e.error === 'no-speech'){
+      showMsg('沒有聽到聲音，請靠近一點再按一次。', 'info');
+    } else if (e.error === 'network'){
+      showMsg('語音辨識需要網路，請確認 Wi-Fi 或行動網路。', 'warn');
+    } else if (e.error !== 'aborted'){
+      showMsg('語音辨識出錯：' + e.error, 'warn');
+    }
+  };
+  rec.onend = () => {
+    btn.classList.remove('listening');
+    btn.textContent = MIC_LABEL[target];
+    rec = null;
+    if (!finalText) return;
+    if (target === 'mold') handleMoldSpeech(finalText, alts.length ? alts : [finalText]);
+    else appendContent(finalText);
+  };
+  try { rec.start(); } catch (err) { rec = null; showMsg('無法啟動麥克風：' + err.message, 'warn'); }
+}
+
+/* ---------- 模號 ---------- */
+function handleMoldSpeech(text, alts){
+  const box = $('cands');
+  box.innerHTML = '';
+  const res = matchMolds(alts, MOLDS, 5);
+
+  if (res.length && res[0].s === 100 && (res.length === 1 || res[1].s < 100)){
+    chooseMold(res[0].m.code);
+    speak('模號 ' + res[0].m.code);
+  } else if (res.length){
+    showMsg('請點一下正確的模號 👇', 'info');
+  } else {
+    showMsg('清單裡找不到相近的模號，請再說一次，或從下拉清單選。', 'warn');
+  }
+  res.forEach(x => box.appendChild(candButton(x.m)));
+
+  // 清單沒有時，可直接使用聽到的文字
+  const raw = normCode(text) || text.trim();
+  if (raw && !MOLDS.some(m => m.code.toUpperCase() === raw)){
+    const b = document.createElement('button');
+    b.className = 'raw';
+    b.textContent = '清單沒有，直接用「' + raw + '」';
+    b.onclick = () => chooseMold(raw);
+    box.appendChild(b);
+  }
+  markSelected();
+}
+function candButton(m){
+  const b = document.createElement('button');
+  b.dataset.code = m.code;
+  b.innerHTML = escapeHtml(m.code) + (m.alias ? '<small>' + escapeHtml(m.alias) + '</small>' : '');
+  b.onclick = () => chooseMold(m.code);
+  return b;
+}
+function chooseMold(code){
+  chosen = code || '';
+  $('chosenMold').textContent = chosen || '—';
+  $('moldSelect').value = MOLDS.some(m => m.code === chosen) ? chosen : '';
+  if (chosen) hideMsg();
+  markSelected();
+  refresh();
+}
+function markSelected(){
+  document.querySelectorAll('#cands button[data-code]').forEach(b =>
+    b.classList.toggle('sel', b.dataset.code === chosen));
+}
+
+/* ---------- 保養內容 ---------- */
+function appendContent(t){
+  t = t.trim();
+  if (!t) return;
+  const ta = $('content');
+  ta.value = ta.value.trim() ? ta.value.trim().replace(/[，,、。]$/, '') + '，' + t : t;
+  refresh();
+}
+function clearContent(){ $('content').value = ''; $('heardContent').textContent = ''; refresh(); }
+
+/* ---------- 確認登錄 ---------- */
+function refresh(){
+  const c = $('content').value.trim();
+  $('sumMold').textContent = chosen || '—';
+  $('sumContent').textContent = c || '—';
+  $('btnConfirm').disabled = !(chosen && c);
+}
+function submitRecord(){
+  const c = $('content').value.trim();
+  if (!chosen || !c) return;
+  const btn = $('btnConfirm');
+  btn.disabled = true;
+  btn.textContent = '⏳ 登錄中…';
+  api('add', {mold: chosen, content: c})
+    .then(r => {
+      btn.textContent = '✔ 確認登錄';
+      showMsg('✅ 已登錄！ ' + r.time + '　模號 ' + r.mold, 'ok');
+      speak('登錄完成');
+      resetForm();
+      loadRecent();
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    })
+    .catch(err => {
+      btn.textContent = '✔ 確認登錄';
+      btn.disabled = false;
+      showMsg('❌ 登錄失敗：' + err.message + '　請再按一次確認。', 'warn');
+    });
+}
+function resetForm(){
+  chosen = '';
+  $('chosenMold').textContent = '—';
+  $('moldSelect').value = '';
+  $('cands').innerHTML = '';
+  $('heardMold').textContent = '';
+  clearContent();
+}
+
+/* ---------- 其他 ---------- */
+function loadMolds(){
+  api('molds').then(list => {
+    MOLDS = list || [];
+    const sel = $('moldSelect');
+    sel.length = 1;
+    MOLDS.forEach(m => {
+      const o = document.createElement('option');
+      o.value = m.code;
+      o.textContent = m.code + (m.alias ? '　' + m.alias : '');
+      sel.appendChild(o);
+    });
+    if (!MOLDS.length) showMsg('「模具清單」工作表還是空的，請先填入模號。', 'info');
+  }).catch(e => showMsg('讀取模具清單失敗：' + e.message, 'warn'));
+}
+function loadRecent(){
+  api('recent', {n: 5}).then(rows => {
+    $('recent').innerHTML = rows.length
+      ? rows.map(r => '<div><span class="t">' + escapeHtml(r.time) + '</span><br><b>' +
+          escapeHtml(r.mold) + '</b>　' + escapeHtml(r.content) + '</div>').join('')
+      : '<div class="t">還沒有紀錄</div>';
+  }).catch(e => { $('recent').innerHTML = '<div class="t">讀取失敗：' + escapeHtml(e.message) + '</div>'; });
+}
+// items：[{cat, item}]，依分類分組顯示
+function buildChips(items){
+  const box = $('chips');
+  box.innerHTML = '';
+  let lastCat = null;
+  items.forEach(x => {
+    if (x.cat && x.cat !== lastCat){
+      const h = document.createElement('div');
+      h.className = 'chipcat';
+      h.textContent = x.cat;
+      box.appendChild(h);
+    }
+    lastCat = x.cat;
+    const b = document.createElement('button');
+    b.textContent = '＋' + x.item;
+    b.onclick = () => appendContent(x.item);
+    box.appendChild(b);
+  });
+}
+function loadQuickItems(){
+  const fallback = () => buildChips(COMMON.map(t => ({cat: '', item: t})));
+  api('quick')
+    .then(list => (list && list.length) ? buildChips(list) : fallback())
+    .catch(fallback);
+}
+function speak(t){
+  try {
+    if (!window.speechSynthesis) return;
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang = 'zh-TW';
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+let msgTimer = null;
+function showMsg(t, type){
+  const m = $('msg');
+  m.className = 'msg ' + type;
+  m.textContent = t;
+  clearTimeout(msgTimer);
+  if (type === 'ok') msgTimer = setTimeout(hideMsg, 6000);
+}
+function hideMsg(){ $('msg').className = 'msg'; }
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+CFG = readCfg();
+if (CFG) startApp(); else showSetup();
+</script>
+</body>
+</html>
