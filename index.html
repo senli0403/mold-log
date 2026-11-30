@@ -15,7 +15,10 @@
        font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;font-size:22px;line-height:1.4}
   h1{font-size:28px;margin:4px 4px 12px;display:flex;align-items:center;gap:8px}
   .card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
-  .step{font-size:20px;font-weight:bold;color:var(--muted);margin-bottom:10px}
+  .step{font-size:20px;font-weight:bold;color:var(--muted);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+  .step .sub{display:block;font-size:15px;font-weight:normal}
+  .sub{display:block;font-size:15px;font-weight:normal;opacity:.85;margin-top:2px;line-height:1.25}
+  .slabel{font-size:14px;color:var(--muted);font-weight:normal}
   .step b{display:inline-block;background:var(--ink);color:#fff;border-radius:50%;width:32px;height:32px;
           text-align:center;line-height:32px;margin-right:6px}
   button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -33,7 +36,7 @@
   .cands button.sel small{color:#dbe7ff}
   .cands .raw{border-style:dashed;border-color:#888;color:#555;font-size:20px}
   .chosen{margin-top:12px;font-size:24px}
-  .chosen span{font-size:40px;font-weight:bold;color:var(--blue)}
+  .chosen #chosenMold{font-size:40px;font-weight:bold;color:var(--blue)}
   select,textarea{width:100%;font-family:inherit;font-size:24px;border:2px solid var(--line);border-radius:12px;padding:10px;background:#fff}
   select{margin-top:12px;height:60px}
   textarea{margin-top:12px;min-height:130px;font-size:26px}
@@ -89,53 +92,53 @@
 
 <!-- 步驟 1：保養人 -->
 <div class="card">
-  <div class="step"><b>1</b>保養人</div>
+  <div class="step"><b>1</b><div>保養人<span class="sub">Technician · Người bảo trì</span></div></div>
   <div id="people" class="people"></div>
   <div id="otherBox" class="hidden">
-    <input id="otherName" placeholder="請輸入名字（可用鍵盤 🎤 說）" maxlength="30" oninput="setOther(this.value)">
+    <input id="otherName" placeholder="請輸入名字 / Enter name / Nhập tên" maxlength="30" oninput="setOther(this.value)">
   </div>
 </div>
 
 <!-- 步驟 2：模號 -->
 <div class="card">
-  <div class="step"><b>2</b>模號</div>
-  <button id="micMold" class="mic" onclick="listen('mold')">🎤 按我說「模號」</button>
+  <div class="step"><b>2</b><div>模號<span class="sub">Mold No. · Mã khuôn</span></div></div>
+  <button id="micMold" class="mic" onclick="listen('mold')"></button>
   <div id="heardMold" class="heard"></div>
   <div id="cands" class="cands"></div>
   <select id="moldSelect" onchange="chooseMold(this.value)">
-    <option value="">或從清單選擇模號 ▾</option>
+    <option value="">或從清單選擇 / Pick from list / Chọn từ danh sách ▾</option>
   </select>
-  <div class="chosen">已選模號：<span id="chosenMold">—</span></div>
+  <div class="chosen">已選模號 <span class="slabel">Selected · Đã chọn</span>：<span id="chosenMold">—</span></div>
 </div>
 
 <!-- 步驟 3：保養內容 -->
 <div class="card">
-  <div class="step"><b>3</b>保養內容</div>
-  <button id="micContent" class="mic" onclick="listen('content')">🎤 按我說「保養內容」</button>
+  <div class="step"><b>3</b><div>保養內容<span class="sub">Maintenance · Nội dung bảo trì</span></div></div>
+  <button id="micContent" class="mic" onclick="listen('content')"></button>
   <div id="heardContent" class="heard"></div>
-  <textarea id="content" placeholder="說完會出現在這裡，可以再修改" oninput="refresh()"></textarea>
+  <textarea id="content" placeholder="說完會出現在這裡，可以再修改 / Text appears here, editable / Nội dung hiện ở đây, có thể sửa" oninput="refresh()"></textarea>
   <div class="chips" id="chips"></div>
   <div class="row">
-    <button class="ghost" onclick="clearContent()">🗑 清除內容</button>
+    <button class="ghost" onclick="clearContent()">🗑 清除內容 <span class="slabel">Clear · Xóa</span></button>
   </div>
-  <div class="hint">可以分好幾次說，每次說的內容會接在後面。</div>
+  <div class="hint">可以分好幾次說，每次說的內容會接在後面。<br>You can speak several times · Có thể nói nhiều lần, nội dung sẽ nối tiếp.</div>
 </div>
 
 <!-- 步驟 4：確認 -->
 <div class="card">
-  <div class="step"><b>4</b>確認登錄</div>
+  <div class="step"><b>4</b><div>確認登錄<span class="sub">Confirm · Xác nhận</span></div></div>
   <div class="summary">
-    <div>保養人：<span class="v who" id="sumPerson">—</span></div>
-    <div>模號：<span class="v" id="sumMold">—</span></div>
-    <div>保養：<span class="v" id="sumContent">—</span></div>
-    <div>時間：<span class="v">按下確認時自動記錄</span></div>
+    <div>保養人 <span class="slabel">Technician · Người bảo trì</span>：<span class="v who" id="sumPerson">—</span></div>
+    <div>模號 <span class="slabel">Mold · Mã khuôn</span>：<span class="v" id="sumMold">—</span></div>
+    <div>保養 <span class="slabel">Work · Nội dung</span>：<span class="v" id="sumContent">—</span></div>
+    <div>時間 <span class="slabel">Time · Thời gian</span>：<span class="v">按下確認時自動記錄</span></div>
   </div>
-  <button id="btnConfirm" class="confirm" onclick="submitRecord()" disabled>✔ 確認登錄</button>
+  <button id="btnConfirm" class="confirm" onclick="submitRecord()" disabled></button>
 </div>
 
 <!-- 最近紀錄 -->
 <div class="card">
-  <div class="step">📋 最近紀錄</div>
+  <div class="step"><div>📋 最近紀錄<span class="sub">Recent records · Bản ghi gần đây</span></div></div>
   <div id="recent" class="recent"><div class="t">讀取中…</div></div>
 </div>
 
@@ -306,7 +309,13 @@ function matchMolds(alts, molds, topN){
 /* ---------- 語音辨識 ---------- */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null;
-const MIC_LABEL = { mold: '🎤 按我說「模號」', content: '🎤 按我說「保養內容」' };
+const MIC_LABEL = {
+  mold: '🎤 按我說「模號」<span class="sub">Tap & say mold No. · Nhấn để nói mã khuôn</span>',
+  content: '🎤 按我說「保養內容」<span class="sub">Tap & speak · Nhấn để nói nội dung</span>'
+};
+const CONFIRM_LABEL = '✔ 確認登錄<span class="sub">Confirm · Xác nhận</span>';
+const SAVING_LABEL = '⏳ 登錄中…<span class="sub">Saving · Đang lưu</span>';
+const LISTEN_LABEL = '🔴 聆聽中…說完會自動停<span class="sub">Listening · Đang nghe</span>';
 
 function listen(target){
   if (!SR){
@@ -327,7 +336,7 @@ function listen(target){
 
   rec.onstart = () => {
     btn.classList.add('listening');
-    btn.textContent = '🔴 聆聽中…說完會自動停';
+    btn.innerHTML = LISTEN_LABEL;
     heardEl.textContent = '';
     hideMsg();
   };
@@ -355,7 +364,7 @@ function listen(target){
   };
   rec.onend = () => {
     btn.classList.remove('listening');
-    btn.textContent = MIC_LABEL[target];
+    btn.innerHTML = MIC_LABEL[target];
     rec = null;
     if (!finalText) return;
     if (target === 'mold') handleMoldSpeech(finalText, alts.length ? alts : [finalText]);
@@ -431,22 +440,22 @@ function refresh(){
 }
 function submitRecord(){
   const c = $('content').value.trim().replace(/[，,、。\s]+$/, '');
-  if (!person){ showMsg('請先在最上面選「保養人」。', 'warn'); window.scrollTo({top: 0, behavior: 'smooth'}); return; }
+  if (!person){ showMsg('請先在最上面選「保養人」。 Please select technician · Vui lòng chọn người bảo trì', 'warn'); window.scrollTo({top: 0, behavior: 'smooth'}); return; }
   if (!chosen || !c) return;
   const btn = $('btnConfirm');
   btn.disabled = true;
-  btn.textContent = '⏳ 登錄中…';
+  btn.innerHTML = SAVING_LABEL;
   api('add', {mold: chosen, content: c, person: person})
     .then(r => {
-      btn.textContent = '✔ 確認登錄';
-      showMsg('✅ 已登錄！ ' + r.time + '　' + r.person + '　模號 ' + r.mold, 'ok');
+      btn.innerHTML = CONFIRM_LABEL;
+      showMsg('✅ 已登錄 Saved · Đã lưu！ ' + r.time + '　' + r.person + '　模號 ' + r.mold, 'ok');
       speak('登錄完成');
       resetForm();
       loadRecent();
       window.scrollTo({top: 0, behavior: 'smooth'});
     })
     .catch(err => {
-      btn.textContent = '✔ 確認登錄';
+      btn.innerHTML = CONFIRM_LABEL;
       btn.disabled = false;
       showMsg('❌ 登錄失敗：' + err.message + '　請再按一次確認。', 'warn');
     });
@@ -482,7 +491,8 @@ function buildPeople(){
   box.innerHTML = '';
   PEOPLE.concat(['其他']).forEach(n => {
     const b = document.createElement('button');
-    b.textContent = n;
+    if (n === '其他') b.innerHTML = '其他<span class="sub">Other · Khác</span>';
+    else b.textContent = n;
     b.dataset.name = n;
     b.onclick = () => pickPerson(n);
     box.appendChild(b);
@@ -591,6 +601,9 @@ function escapeHtml(s){
   return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
+$('micMold').innerHTML = MIC_LABEL.mold;
+$('micContent').innerHTML = MIC_LABEL.content;
+$('btnConfirm').innerHTML = CONFIRM_LABEL;
 CFG = readCfg();
 if (CFG) startApp(); else showSetup();
 </script>
