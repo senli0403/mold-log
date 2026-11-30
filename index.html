@@ -39,6 +39,12 @@
   textarea{margin-top:12px;min-height:130px;font-size:26px}
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
   .chips button{font-size:20px;padding:10px 14px;border-radius:24px;border:2px solid var(--line);background:#faf8f3}
+  .people{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .people button{min-height:72px;font-size:26px;font-weight:bold;border-radius:14px;border:3px solid var(--blue);background:#fff;color:var(--blue)}
+  .people button.sel{background:var(--blue);color:#fff}
+  #otherBox{margin-top:12px}
+  #otherBox input{width:100%;font-family:inherit;font-size:26px;border:2px solid var(--line);border-radius:12px;padding:12px}
+  .summary .who{font-size:30px;color:var(--blue)}
   .chipcat{width:100%;font-size:16px;font-weight:bold;color:var(--muted);margin-top:6px}
   .row{display:flex;gap:10px;margin-top:10px}
   .ghost{flex:1;font-size:20px;padding:12px;border-radius:12px;border:2px solid var(--line);background:#fff}
@@ -81,9 +87,18 @@
 
 <div id="main" class="hidden">
 
-<!-- 步驟 1：模號 -->
+<!-- 步驟 1：保養人 -->
 <div class="card">
-  <div class="step"><b>1</b>模號</div>
+  <div class="step"><b>1</b>保養人</div>
+  <div id="people" class="people"></div>
+  <div id="otherBox" class="hidden">
+    <input id="otherName" placeholder="請輸入名字（可用鍵盤 🎤 說）" maxlength="30" oninput="setOther(this.value)">
+  </div>
+</div>
+
+<!-- 步驟 2：模號 -->
+<div class="card">
+  <div class="step"><b>2</b>模號</div>
   <button id="micMold" class="mic" onclick="listen('mold')">🎤 按我說「模號」</button>
   <div id="heardMold" class="heard"></div>
   <div id="cands" class="cands"></div>
@@ -93,9 +108,9 @@
   <div class="chosen">已選模號：<span id="chosenMold">—</span></div>
 </div>
 
-<!-- 步驟 2：保養內容 -->
+<!-- 步驟 3：保養內容 -->
 <div class="card">
-  <div class="step"><b>2</b>保養內容</div>
+  <div class="step"><b>3</b>保養內容</div>
   <button id="micContent" class="mic" onclick="listen('content')">🎤 按我說「保養內容」</button>
   <div id="heardContent" class="heard"></div>
   <textarea id="content" placeholder="說完會出現在這裡，可以再修改" oninput="refresh()"></textarea>
@@ -106,10 +121,11 @@
   <div class="hint">可以分好幾次說，每次說的內容會接在後面。</div>
 </div>
 
-<!-- 步驟 3：確認 -->
+<!-- 步驟 4：確認 -->
 <div class="card">
-  <div class="step"><b>3</b>確認登錄</div>
+  <div class="step"><b>4</b>確認登錄</div>
   <div class="summary">
+    <div>保養人：<span class="v who" id="sumPerson">—</span></div>
     <div>模號：<span class="v" id="sumMold">—</span></div>
     <div>保養：<span class="v" id="sumContent">—</span></div>
     <div>時間：<span class="v">按下確認時自動記錄</span></div>
@@ -193,6 +209,7 @@ async function saveCfg(){
 function startApp(){
   $('setup').classList.add('hidden');
   $('main').classList.remove('hidden');
+  loadPeople();
   loadQuickItems();
   loadMolds();
   loadRecent();
@@ -407,20 +424,22 @@ function clearContent(){ $('content').value = ''; $('heardContent').textContent 
 /* ---------- 確認登錄 ---------- */
 function refresh(){
   const c = $('content').value.trim();
+  $('sumPerson').textContent = person || '—';
   $('sumMold').textContent = chosen || '—';
   $('sumContent').textContent = c || '—';
-  $('btnConfirm').disabled = !(chosen && c);
+  $('btnConfirm').disabled = !(person && chosen && c);
 }
 function submitRecord(){
-  const c = $('content').value.trim();
+  const c = $('content').value.trim().replace(/[，,、。\s]+$/, '');
+  if (!person){ showMsg('請先在最上面選「保養人」。', 'warn'); window.scrollTo({top: 0, behavior: 'smooth'}); return; }
   if (!chosen || !c) return;
   const btn = $('btnConfirm');
   btn.disabled = true;
   btn.textContent = '⏳ 登錄中…';
-  api('add', {mold: chosen, content: c})
+  api('add', {mold: chosen, content: c, person: person})
     .then(r => {
       btn.textContent = '✔ 確認登錄';
-      showMsg('✅ 已登錄！ ' + r.time + '　模號 ' + r.mold, 'ok');
+      showMsg('✅ 已登錄！ ' + r.time + '　' + r.person + '　模號 ' + r.mold, 'ok');
       speak('登錄完成');
       resetForm();
       loadRecent();
@@ -439,6 +458,67 @@ function resetForm(){
   $('cands').innerHTML = '';
   $('heardMold').textContent = '';
   clearContent();
+}
+
+/* ---------- 保養人（會記住這台裝置上次選的人） ---------- */
+const PERSON_KEY = 'moldLogPerson';
+let PEOPLE = [];
+let person = '';
+let personIsOther = false;
+function loadPeople(){
+  try {
+    const saved = JSON.parse(localStorage.getItem(PERSON_KEY) || 'null');
+    if (saved && saved.name){ person = saved.name; personIsOther = !!saved.other; }
+  } catch (e) {}
+  api('people').then(list => {
+    PEOPLE = list || [];
+    // 記住的人如果已不在名單裡，就當成「其他」
+    if (person && !personIsOther && !PEOPLE.includes(person)) personIsOther = true;
+    buildPeople();
+  }).catch(e => { buildPeople(); showMsg('讀取保養人名單失敗：' + e.message, 'warn'); });
+}
+function buildPeople(){
+  const box = $('people');
+  box.innerHTML = '';
+  PEOPLE.concat(['其他']).forEach(n => {
+    const b = document.createElement('button');
+    b.textContent = n;
+    b.dataset.name = n;
+    b.onclick = () => pickPerson(n);
+    box.appendChild(b);
+  });
+  if (personIsOther){ $('otherName').value = person; }
+  markPerson();
+  refresh();
+}
+function pickPerson(n){
+  if (n === '其他'){
+    personIsOther = true;
+    person = $('otherName').value.trim();
+    markPerson();
+    $('otherName').focus();
+  } else {
+    personIsOther = false;
+    person = n;
+    markPerson();
+  }
+  savePerson();
+  refresh();
+}
+function setOther(v){
+  person = v.trim();
+  savePerson();
+  refresh();
+}
+function markPerson(){
+  document.querySelectorAll('#people button').forEach(b => {
+    const isSel = personIsOther ? b.dataset.name === '其他' : (person && b.dataset.name === person);
+    b.classList.toggle('sel', !!isSel);
+  });
+  $('otherBox').classList.toggle('hidden', !personIsOther);
+}
+function savePerson(){
+  try { localStorage.setItem(PERSON_KEY, JSON.stringify({name: person, other: personIsOther})); } catch (e) {}
 }
 
 /* ---------- 其他 ---------- */
@@ -460,7 +540,8 @@ function loadRecent(){
   api('recent', {n: 5}).then(rows => {
     $('recent').innerHTML = rows.length
       ? rows.map(r => '<div><span class="t">' + escapeHtml(r.time) + '</span><br><b>' +
-          escapeHtml(r.mold) + '</b>　' + escapeHtml(r.content) + '</div>').join('')
+          escapeHtml(r.mold) + '</b>　' + escapeHtml(r.content) +
+          (r.person ? '　<span class="t">（' + escapeHtml(r.person) + '）</span>' : '') + '</div>').join('')
       : '<div class="t">還沒有紀錄</div>';
   }).catch(e => { $('recent').innerHTML = '<div class="t">讀取失敗：' + escapeHtml(e.message) + '</div>'; });
 }
