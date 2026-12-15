@@ -70,6 +70,60 @@
   .footer button{font-size:16px;color:var(--muted);background:none;border:none;text-decoration:underline}
   .hidden{display:none}
   .footer button{margin:0 6px}
+
+  /* ===== RWD：手機／平板／電腦 ===== */
+  body{font-size:clamp(18px,4.6vw,22px)}
+  h1{font-size:clamp(22px,6vw,30px)}
+  .mic{font-size:clamp(22px,6.5vw,30px);min-height:clamp(76px,18vw,100px)}
+  .cands button{font-size:clamp(22px,6.5vw,30px);padding:12px 16px}
+  .chosen #chosenMold{font-size:clamp(30px,9vw,40px);word-break:break-all}
+  .confirm{font-size:clamp(26px,7.5vw,36px);min-height:clamp(84px,20vw,110px)}
+  .people button{font-size:clamp(20px,5.6vw,26px);min-height:clamp(60px,15vw,72px)}
+  textarea{font-size:clamp(20px,5.6vw,26px)}
+  .summary{font-size:clamp(19px,5vw,24px);word-break:break-word}
+  .summary .who{font-size:clamp(24px,6.5vw,30px)}
+  @media (max-width:420px){
+    body{padding:8px 8px 32px}
+    .card{padding:12px;border-radius:14px}
+    .people{grid-template-columns:repeat(2,1fr)}
+    .row{flex-wrap:wrap}
+    .ghost{flex:1 1 45%}
+  }
+  @media (min-width:820px){
+    body{padding:20px 24px 48px}
+    h1,#msg{max-width:1240px;margin-left:auto;margin-right:auto}
+    #setup{max-width:640px;margin:0 auto 14px}
+    #main{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;max-width:1240px;margin:0 auto}
+    #main>.card{margin-bottom:0}
+    #main>.card.span2,#main>.footer{grid-column:1/-1}
+    .people{grid-template-columns:repeat(3,1fr)}
+  }
+  @media (min-width:1200px){ .people{grid-template-columns:repeat(4,1fr)} }
+
+  /* ===== 模號清單（取代系統下拉選單） ===== */
+  .pickbtn{width:100%;margin-top:12px;min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+           font-size:clamp(19px,5vw,24px);text-align:left;padding:10px 16px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+  .pickbtn .arr{font-size:26px;color:var(--blue)}
+  .pickbtn small{display:block;font-size:15px;color:var(--muted)}
+  #picker{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:stretch;justify-content:center}
+  #picker.hidden{display:none}
+  .pk{background:var(--card);width:100%;display:flex;flex-direction:column;max-height:100%}
+  .pk-head{padding:12px;border-bottom:2px solid var(--line);display:flex;gap:10px;align-items:center}
+  .pk-head input{flex:1;min-width:0;font-family:inherit;font-size:clamp(20px,5.4vw,24px);border:2px solid var(--blue);border-radius:12px;padding:12px}
+  .pk-head button{font-size:20px;padding:12px 16px;border-radius:12px;border:2px solid var(--line);background:#fff;white-space:nowrap}
+  .pk-count{font-size:15px;color:var(--muted);padding:6px 14px 0}
+  .pk-list{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 10px 20px;flex:1}
+  .pk-item{display:block;width:100%;text-align:left;border:none;border-bottom:1px solid var(--line);background:#fff;
+           padding:12px 10px;min-height:64px;color:var(--ink)}
+  .pk-item b{display:block;font-size:clamp(22px,6vw,26px);color:var(--blue);word-break:break-all}
+  .pk-item span{display:block;font-size:clamp(16px,4.4vw,18px);color:var(--muted);margin-top:2px}
+  .pk-item:active,.pk-item.sel{background:#e3eefc}
+  .pk-empty{padding:20px;font-size:20px;color:var(--muted);text-align:center}
+  @media (min-width:820px){
+    #picker{align-items:center;padding:24px}
+    .pk{max-width:720px;max-height:85vh;border-radius:18px;overflow:hidden}
+    .pk-list{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;align-content:start}
+  }
   @media print{ body>*:not(#main){display:none} #main>*:not(#sharePanel){display:none} #shareAsk,#shareOut .row,#shareLink{display:none} }
 </style>
 </head>
@@ -107,7 +161,8 @@
   <button id="micMold" class="mic" onclick="listen('mold')"></button>
   <div id="heardMold" class="heard"></div>
   <div id="cands" class="cands"></div>
-  <select id="moldSelect" onchange="chooseMold(this.value)">
+  <button id="pickBtn" type="button" class="pickbtn" onclick="openPicker()"><span id="pickLabel">從清單選擇模號<small>Pick from list · Chọn từ danh sách</small></span><span class="arr">▾</span></button>
+  <select id="moldSelect" class="hidden" onchange="chooseMold(this.value)">
     <option value="">或從清單選擇 / Pick from list / Chọn từ danh sách ▾</option>
   </select>
   <div class="chosen">已選模號 <span class="slabel">Selected · Đã chọn</span>：<span id="chosenMold">—</span></div>
@@ -139,13 +194,13 @@
 </div>
 
 <!-- 最近紀錄 -->
-<div class="card">
+<div class="card span2">
   <div class="step"><div>📋 最近紀錄<span class="sub">Recent records · Bản ghi gần đây</span></div></div>
   <div id="recent" class="recent"><div class="t">讀取中…</div></div>
 </div>
 
 <!-- 產生設定連結（給管理者用） -->
-<div id="sharePanel" class="card hidden">
+<div id="sharePanel" class="card span2 hidden">
   <div class="step"><div>📲 產生設定連結 / QR Code</div></div>
   <div id="shareAsk">
     <label class="field" for="shareToken">請先輸入通行碼</label>
@@ -172,6 +227,18 @@
   <button onclick="openShare()">📲 產生設定 QR Code</button>
 </div>
 </div><!-- /main -->
+
+<!-- 模號清單（點「從清單選擇模號」時出現） -->
+<div id="picker" class="hidden" onclick="if(event.target===this)closePicker()">
+  <div class="pk">
+    <div class="pk-head">
+      <input id="pkSearch" type="search" placeholder="搜尋模號或名稱 / Search · Tìm" autocomplete="off" oninput="renderPicker()">
+      <button type="button" onclick="closePicker()">✕ 關閉</button>
+    </div>
+    <div id="pkCount" class="pk-count"></div>
+    <div id="pkList" class="pk-list"></div>
+  </div>
+</div>
 
 <!-- qrcode-generator 1.4.4 (MIT License, Kazuhiko Arase) 用來在網頁上畫 QR Code -->
 <script>
@@ -2714,7 +2781,7 @@ function handleMoldSpeech(text, alts){
   } else if (res.length){
     showMsg('請點一下正確的模號 👇', 'info');
   } else {
-    showMsg('清單裡找不到相近的模號，請再說一次，或從下拉清單選。', 'warn');
+    showMsg('清單裡找不到相近的模號，請再說一次，或從清單選。', 'warn');
   }
   res.forEach(x => box.appendChild(candButton(x.m)));
 
@@ -2740,6 +2807,7 @@ function chooseMold(code){
   chosen = code || '';
   $('chosenMold').textContent = chosen || '—';
   $('moldSelect').value = MOLDS.some(m => m.code === chosen) ? chosen : '';
+  updatePickBtn();
   if (chosen) hideMsg();
   markSelected();
   refresh();
@@ -2748,6 +2816,45 @@ function markSelected(){
   document.querySelectorAll('#cands button[data-code]').forEach(b =>
     b.classList.toggle('sel', b.dataset.code === chosen));
 }
+
+
+/* ---------- 模號清單（網頁自己畫，字大、可搜尋） ---------- */
+function pkNorm(t){ return String(t || '').toUpperCase().replace(/[\s\-_.:：]/g, ''); }
+function updatePickBtn(){
+  const m = MOLDS.find(x => x.code === chosen);
+  $('pickLabel').innerHTML = chosen
+    ? escapeHtml(chosen) + '<small>' + escapeHtml(m && m.alias ? m.alias : '點這裡改選 · Tap to change') + '</small>'
+    : '從清單選擇模號<small>Pick from list · Chọn từ danh sách</small>';
+}
+function openPicker(){
+  $('pkSearch').value = '';
+  renderPicker();
+  $('picker').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  const s = $('pkList').querySelector('.sel');
+  if (s) s.scrollIntoView({block: 'center'});
+}
+function closePicker(){
+  $('picker').classList.add('hidden');
+  document.body.style.overflow = '';
+}
+function renderPicker(){
+  const q = pkNorm($('pkSearch').value);
+  const list = MOLDS.filter(m => !q || pkNorm(m.code).includes(q) || pkNorm(m.alias).includes(q));
+  $('pkCount').textContent = q ? ('找到 ' + list.length + ' 個 / 共 ' + MOLDS.length + ' 個') : ('共 ' + MOLDS.length + ' 個模號');
+  const box = $('pkList');
+  box.innerHTML = '';
+  if (!list.length){ box.innerHTML = '<div class="pk-empty">找不到，請換個關鍵字</div>'; return; }
+  list.forEach(m => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pk-item' + (m.code === chosen ? ' sel' : '');
+    b.innerHTML = '<b>' + escapeHtml(m.code) + '</b>' + (m.alias ? '<span>' + escapeHtml(m.alias) + '</span>' : '');
+    b.onclick = () => { chooseMold(m.code); closePicker(); };
+    box.appendChild(b);
+  });
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('picker').classList.contains('hidden')) closePicker(); });
 
 /* ---------- 保養內容 ---------- */
 function appendContent(t){
@@ -2793,6 +2900,7 @@ function resetForm(){
   chosen = '';
   $('chosenMold').textContent = '—';
   $('moldSelect').value = '';
+  updatePickBtn();
   $('cands').innerHTML = '';
   $('heardMold').textContent = '';
   clearContent();
@@ -2860,10 +2968,25 @@ function savePerson(){
   try { localStorage.setItem(PERSON_KEY, JSON.stringify({name: person, other: personIsOther})); } catch (e) {}
 }
 
+
+/* ---------- 模號排序：數字開頭→英文開頭→中文(筆畫)；同類一個字一個字比 ---------- */
+function moldCat(c){ const ch = String(c || '').trim().charAt(0); return /[0-9]/.test(ch) ? 0 : /[A-Za-z]/.test(ch) ? 1 : 2; }
+function sortMolds(list){
+  const zh = new Intl.Collator('zh-TW-u-co-stroke');
+  return list.slice().sort((a, b) => {
+    const x = String(a.code || '').trim(), y = String(b.code || '').trim();
+    const ca = moldCat(x), cb = moldCat(y);
+    if (ca !== cb) return ca - cb;
+    if (ca === 2) return zh.compare(x, y);
+    const X = x.toUpperCase(), Y = y.toUpperCase();
+    return X < Y ? -1 : X > Y ? 1 : 0;
+  });
+}
+
 /* ---------- 其他 ---------- */
 function loadMolds(){
   api('molds').then(list => {
-    MOLDS = list || [];
+    MOLDS = sortMolds(list || []);
     const sel = $('moldSelect');
     sel.length = 1;
     MOLDS.forEach(m => {
